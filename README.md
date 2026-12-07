@@ -7,4 +7,5 @@ Play: https://ostromaj.github.io/hush_cap/
 
 - Settings: sensitivity slider and "Set from room" calibration.
 - Quiet-streak timer and meltdown counter.
+- 6 strikes (times it got TOO loud) = jump scare. Test it from Settings.
 - Original character and voice.
