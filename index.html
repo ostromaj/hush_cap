@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Fredoka,ui-rounded,sy
 .stats{position:fixed;top:70px;left:18px;font-size:clamp(16px,2vw,22px);color:var(--muted);z-index:5;line-height:1.5}
 .stats b{color:#fff}
 #stage{position:fixed;inset:0;bottom:52px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
-#buddy{width:min(56vh,520px);transform:translateY(105%);transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+#buddy{width:min(56vh,520px);transform:translateY(118%);transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
 #buddy.l1{transform:translateY(40%)}
 #buddy.l2{transform:translateY(8%)}
 #buddy.l3{transform:translateY(-2%) scale(1.14)}
@@ -73,6 +73,20 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Fredoka,ui-rounded,sy
 .strikes i{width:16px;height:16px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff44;display:inline-block}
 .strikes i.on{background:#ff6b6b;border-color:#ff9b9b}
 #preview{background:#ff6b6b;border-color:#ff9b9b}
+#bonus{position:fixed;top:70px;right:18px;z-index:5;background:#ffffff14;border:2px solid #ffffff30;border-radius:22px;padding:14px 18px;width:min(330px,40vw);text-align:center}
+#bonus .lbl{font-size:clamp(14px,1.6vw,18px);color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+#bonus .amt{font-size:clamp(40px,6vw,72px);font-weight:700;line-height:1.05;color:#ffd166}
+#bonus .amt small{font-size:.4em;color:var(--muted);font-weight:500}
+#bbar{height:12px;border-radius:999px;background:#0005;overflow:hidden;margin:8px 0 10px}#bbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd166,#4ade80);transition:width .6s}
+#next{display:flex;align-items:center;gap:12px;justify-content:center;font-size:clamp(16px,2vw,22px)}
+#ring{width:64px;height:64px;flex:none}
+#next b{color:#4ade80}
+#bonus.paused #next{opacity:.55}
+#bonus.pop{animation:bpop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bpop{40%{transform:scale(1.12)}}
+#plus{position:fixed;top:110px;right:calc(min(330px,40vw) + 46px);font-size:clamp(36px,5vw,64px);font-weight:700;color:#4ade80;opacity:0;z-index:6;pointer-events:none}
+#plus.go{animation:plusup 1.6s ease-out}
+@keyframes plusup{0%{opacity:0;transform:translateY(20px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1.1)}100%{opacity:0;transform:translateY(-60px)}}
 @media (prefers-reduced-motion:reduce){#buddy.l3 #body,#buddy.l2 #body{animation:none}}
 </style>
 </head>
@@ -86,12 +100,17 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Fredoka,ui-rounded,sy
   <button class="pill" id="fs">⛶ Full screen</button>
 </div>
 <div class="stats" id="stats"></div>
+<div id="bonus"><div class="lbl">Test bonus</div><div class="amt" id="bAmt">+0.00 <small>/ 2.00</small></div><div id="bbar"><i></i></div>
+  <div id="next"><svg id="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#ffffff22" stroke-width="7"/><circle id="ringFg" cx="32" cy="32" r="27" fill="none" stroke="#4ade80" stroke-width="7" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" transform="rotate(-90 32 32)"/><text id="ringT" x="32" y="38" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">0:30</text></svg><span id="nextT">Stay quiet: <b>+0.10</b></span></div></div>
+<div id="plus"></div>
+
 <div id="panel">
   <b>How loud is too loud?</b>
   <label for="sens">Sensitivity: <span id="sensV"></span></label>
   <input type="range" id="sens" min="1" max="10" step="1">
   <div class="hint">Higher = Hush Cap gets upset at quieter noise. The white line on the meter is the limit.</div>
-  <div class="row"><button class="pill" id="cal">🎚️ Set from room (3 s)</button><button class="pill" id="reset">↺ Reset count</button><button class="pill" id="preview">👻 Test jump scare</button></div>
+  <div class="row"><button class="pill" id="cal">🎚️ Set from room (3 s)</button><button class="pill" id="reset">↺ Reset count</button><button class="pill" id="preview">👻 Test jump scare</button><button class="pill" id="newcls">🆕 New class (bonus to 0)</button></div>
+  <div class="hint">Test bonus: quiet for 30 s = +0.10, then every quiet minute adds a little more (0.10, 0.15, 0.15, 0.20 … 0.30). Max +2.00 after 9½ quiet minutes. Getting TOO loud restarts the countdown, but points already earned stay.</div>
   <div class="hint">6 strikes (times it got TOO loud) = jump scare. Then the strikes start over.</div>
   <div class="hint" id="calMsg">Tip: press "Set from room" while the class is working at a normal, OK volume.</div>
 </div>
@@ -228,6 +247,23 @@ function jumpScare(){if(scaring)return;scaring=true;const J=$('#jump');J.classLi
   setTimeout(()=>J.classList.add('msg'),1800);
   setTimeout(()=>{J.classList.remove('on','msg');scaring=false;state=0;buddy.classList.remove('l1','l2','l3','happy');buddy.classList.add('l0');$('#tint').style.opacity=0;quietSince=performance.now()},4600)}
 $('#preview').onclick=()=>{$('#panel').classList.remove('show');jumpScare()};
+
+/* test-bonus countdown: quiet earns points, bigger each step, capped at 2.00 */
+const REW=[.1,.1,.15,.15,.2,.2,.25,.25,.3,.3];
+const needSec=r=>r===0?30:60;
+let bonusRung=store.get('rung',0),bonus=store.get('bonus',0),rungStart=performance.now();
+function restartCountdown(){rungStart=performance.now()}
+function chime(){if(!ac)return;const t=ac.currentTime;[660,880,1320].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.09);g.gain.exponentialRampToValueAtTime(.25,t+i*.09+.01);g.gain.exponentialRampToValueAtTime(.0001,t+i*.09+.5);o.connect(g).connect(ac.destination);o.start(t+i*.09);o.stop(t+i*.09+.55)})}
+function tickBonus(now){const B=$('#bonus');
+  if(bonusRung>=REW.length){$('#bAmt').innerHTML='+2.00 <small>/ 2.00</small>';$('#bbar i').style.width='100%';$('#nextT').innerHTML='<b>Max bonus earned! 🎉</b>';$('#ringT').textContent='✓';$('#ringFg').style.strokeDashoffset=0;return}
+  const quiet=!!an&&state<2&&!scaring;B.classList.toggle('paused',!quiet);if(!quiet)rungStart=now;
+  const need=needSec(bonusRung)*1000,left=Math.max(0,need-(now-rungStart));
+  if(left<=0){bonus=Math.round((bonus+REW[bonusRung])*100)/100;const got=REW[bonusRung];bonusRung++;store.set('bonus',bonus);store.set('rung',bonusRung);rungStart=now;
+    B.classList.remove('pop');void B.offsetWidth;B.classList.add('pop');const P=$('#plus');P.textContent='+'+got.toFixed(2);P.classList.remove('go');void P.offsetWidth;P.classList.add('go');if(voiceOn)chime()}
+  $('#bAmt').innerHTML='+'+bonus.toFixed(2)+' <small>/ 2.00</small>';$('#bbar i').style.width=(bonus/2*100)+'%';
+  if(bonusRung<REW.length){const sec=Math.ceil(left/1000);$('#ringT').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');$('#ringFg').style.strokeDashoffset=(169.6*(left/need)).toFixed(1);
+    $('#nextT').innerHTML=quiet?`Stay quiet: <b>+${REW[bonusRung].toFixed(2)}</b>`:`Too loud — timer restarts`}}
+$('#newcls').onclick=()=>{bonus=0;bonusRung=0;store.set('bonus',0);store.set('rung',0);rungStart=performance.now();strikes=0;meltdowns=0;bestQuiet=0;quietSince=performance.now()};
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function loop(){const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   if(an){an.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];const rms=Math.sqrt(sum/buf.length);
@@ -244,10 +280,11 @@ function loop(){const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);las
   if(want===3&&state<2)want=2;
   setState(want);
   if(state===0&&happyT&&now>happyT){happyT=0;buddy.classList.remove('happy');buddy.classList.add('l0')}
+  tickBonus(now);
   $('#stats').innerHTML=`Strikes <span class="strikes">${Array.from({length:SCARE_AT},(_,i)=>`<i class="${i<strikes?'on':''}"></i>`).join('')}</span><br>Quiet streak <b>${state<2?fmt(now-quietSince):'0:00'}</b> · best <b>${fmt(Math.max(bestQuiet,state<2?now-quietSince:0))}</b><br>Meltdowns <b>${meltdowns}</b>`;
   requestAnimationFrame(loop)}
 
-$('#go').onclick=async()=>{try{
+$('#go').onclick=async()=>{try{rungStart=performance.now();
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   ac=new (window.AudioContext||window.webkitAudioContext)();const src=ac.createMediaStreamSource(st);an=ac.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);src.connect(an);
   $('#start').style.display='none';quietSince=performance.now();

@@ -8,4 +8,5 @@ Play: https://ostromaj.github.io/hush_cap/
 - Settings: sensitivity slider and "Set from room" calibration.
 - Quiet-streak timer and meltdown counter.
 - 6 strikes (times it got TOO loud) = jump scare. Test it from Settings.
+- Test bonus: 30 quiet seconds = +0.10, then each quiet minute adds a bit more (up to +0.30), max +2.00 after 9.5 quiet minutes. Too loud restarts the countdown; earned points stay. "New class" in Settings resets it.
 - Original character and voice.
