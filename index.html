@@ -226,12 +226,12 @@ $('#cal').onclick=()=>{if(!an)return;const vals=[];const t0=performance.now();$(
   const iv=setInterval(()=>{vals.push(level);if(performance.now()-t0>3000){clearInterval(iv);vals.sort((a,b)=>a-b);calBase=vals[Math.floor(vals.length*.8)];store.set('cal',calBase);placeMark();$('#calMsg').textContent='Done! The limit is set a bit above that noise level. Use the slider to fine-tune.'}},50)};
 
 /* voice */
-const audio=new Audio();
+const audio=new Audio();audio.addEventListener('ended',()=>{talkUntil=Math.min(talkUntil,performance.now()+200)});
 let muteSay=0;
 function say(kind,text){const now=performance.now();if(now<muteSay)return;if(lastSay[kind]&&now-lastSay[kind]<5000&&kind!=='thanks')return;lastSay[kind]=now;
   const keys=Object.keys(VOX).filter(k=>k.startsWith(kind));const k=keys[Math.random()*keys.length|0];
   bubble.textContent=text;bubble.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>bubble.classList.remove('on'),2600);
-  if(voiceOn&&k){audio.src=VOX[k];audio.currentTime=0;audio.play().catch(()=>{});talkUntil=now+2600}}
+  if(voiceOn&&k){audio.src=VOX[k];audio.currentTime=0;audio.play().catch(()=>{talkUntil=0});talkUntil=now+3500}}
 
 function setState(s){if(s===state)return;const prev=state;state=s;
   bubble.style.setProperty('--bh',[.88,.66,.98,1.1][s]);
@@ -300,8 +300,8 @@ const BAD=[/\*/,/\bf+u+c*k+\w*/,/\bfk\b|\bfck\w*|\bfuk\w*/,/\bsh+i+t+\w*|\bbull 
 function okToRepeat(t){const x=' '+t.toLowerCase()+' ';return !BAD.some(r=>r.test(x))}
 function localVoice(){if(!window.speechSynthesis)return null;const vs=speechSynthesis.getVoices().filter(v=>v.localService&&/^en/i.test(v.lang));return vs.find(v=>/US|United States/i.test(v.name+v.lang))||vs[0]||null}
 function squeakSay(text){if(!voiceOn)return;const v=localVoice();if(!v)return;   /* only voices that run on this computer */
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.pitch=1.9;u.rate=1.12;speechSynthesis.speak(u);talkUntil=performance.now()+700+text.split(' ').length*380}catch(e){}}
-function playClip(k){if(voiceOn&&VOX[k]){audio.src=VOX[k];audio.currentTime=0;audio.play().catch(()=>{});talkUntil=performance.now()+2600}}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.pitch=1.9;u.rate=1.12;u.onend=()=>{talkUntil=Math.min(talkUntil,performance.now()+200)};speechSynthesis.speak(u);talkUntil=performance.now()+700+text.split(' ').length*380}catch(e){}}
+function playClip(k){if(voiceOn&&VOX[k]){audio.src=VOX[k];audio.currentTime=0;audio.play().catch(()=>{talkUntil=0});talkUntil=performance.now()+3500}}
 function parrot(phrase,force){if(!teacherOK)return false;const now=performance.now();if(!force&&now-lastParrot<9000)return false;
   const t=(phrase||'').trim().replace(/\s+/g,' ');if(!t)return false;lastParrot=now;
   if(!okToRepeat(t)){bubble.textContent='🙊 Not repeating THAT.';bubble.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>bubble.classList.remove('on'),3200);playClip('lang'+(Math.random()*3|0));return true}
@@ -333,11 +333,11 @@ function loop(){const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);las
   if(an){an.getFloatTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];const rms=Math.sqrt(sum/buf.length);
     const db=20*Math.log10(rms+1e-8);const v=Math.max(0,Math.min(1,(db+68)/58));
     /* while Hush Cap is talking, don't let his own voice count */
-    const raw=now<talkUntil?Math.min(v,level):v;
+    const raw=v;
     level+= (raw-level)*(raw>level?.35:.06);if(TESTING&&window.__force!=null)level=window.__force;disp+=(level-disp)*.3}
   $('#fill').style.width=(disp*100)+'%';
   const L=limit(),r=level/L;
-  over[1]=r>.85?over[1]+dt:0;over[2]=r>1?over[2]+dt:0;over[3]=r>1.15?over[3]+dt:0;under=r<.8?under+dt:0;
+  if(now<talkUntil){/* hold */}else{over[1]=r>.85?over[1]+dt:0;over[2]=r>1?over[2]+dt:0;over[3]=r>1.15?over[3]+dt:0;under=r<.8?under+dt:0}
   let want=state;
   if(over[3]>.8)want=3;else if(over[2]>.6&&state<2)want=2;else if(over[1]>.5&&state<1)want=1;
   if(state>0&&under>2.2){want=state>=2?0:Math.max(0,state-1);under=0}
@@ -349,7 +349,7 @@ function loop(){const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);las
   requestAnimationFrame(loop)}
 
 $('#go').onclick=async()=>{try{rungStart=performance.now();
-  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
   ac=new (window.AudioContext||window.webkitAudioContext)();const src=ac.createMediaStreamSource(st);an=ac.createAnalyser();an.fftSize=2048;buf=new Float32Array(an.fftSize);src.connect(an);
   $('#start').style.display='none';quietSince=performance.now();startRec();
   audio.src=VOX.thanks0;audio.volume=0;audio.play().then(()=>{audio.pause();audio.volume=1}).catch(()=>{audio.volume=1});
