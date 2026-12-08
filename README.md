@@ -7,7 +7,7 @@ Play: https://ostromaj.github.io/hush_cap/
 
 - Settings: sensitivity slider and "Set from room" calibration.
 - Quiet-streak timer and meltdown counter.
-- 6 strikes = jump scare. Every time the meter goes over the white line is a strike (at most one per 2 seconds). Test it from Settings.
+- 6 strikes = jump scare. Every 2 seconds the meter is over the white line = 1 strike (staying loud keeps adding strikes). Test it from Settings.
 - Test bonus: 30 quiet seconds = +0.10, then each quiet minute adds a bit more (up to +0.30), max +2.00 after 9.5 quiet minutes. Too loud restarts the countdown; earned points stay. "New class" in Settings resets it.
 - Original character and voice.
 - Teacher mode (Settings, passphrase): unlocks Parrot mode — when it gets too loud, Hush Cap repeats the last thing he heard, unless it fails his school-appropriate check. Teacher mode is never remembered; it locks on every reload.
