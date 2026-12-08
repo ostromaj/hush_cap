@@ -9,4 +9,5 @@ Play: https://ostromaj.github.io/hush_cap/
 - Quiet-streak timer and meltdown counter.
 - 6 strikes (times it got TOO loud) = jump scare. Test it from Settings.
 - Test bonus: 30 quiet seconds = +0.10, then each quiet minute adds a bit more (up to +0.30), max +2.00 after 9.5 quiet minutes. Too loud restarts the countdown; earned points stay. "New class" in Settings resets it.
+- Parrot mode (Settings): when it gets too loud, Hush Cap repeats the last thing he heard — unless it fails his school-appropriate check. Uses Chrome speech-to-text.
 - Original character and voice.
