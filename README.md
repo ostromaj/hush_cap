@@ -10,5 +10,5 @@ Play: https://ostromaj.github.io/hush_cap/
 - 6 strikes (times it got TOO loud) = jump scare. Test it from Settings.
 - Test bonus: 30 quiet seconds = +0.10, then each quiet minute adds a bit more (up to +0.30), max +2.00 after 9.5 quiet minutes. Too loud restarts the countdown; earned points stay. "New class" in Settings resets it.
 - Original character and voice.
-- Teacher mode (Settings, passcode): unlocks Parrot mode — when it gets too loud, Hush Cap repeats the last thing he heard, unless it fails his school-appropriate check. Teacher mode is never remembered; it locks on every reload.
+- Teacher mode (Settings, passphrase): unlocks Parrot mode — when it gets too loud, Hush Cap repeats the last thing he heard, unless it fails his school-appropriate check. Teacher mode is never remembered; it locks on every reload.
 - Privacy: the loudness meter runs in the browser. Parrot mode uses on-device speech-to-text only (Chrome's local mode) and on-device voices only; if a computer can't do that, Parrot stays off. No audio or words are recorded, saved or sent anywhere.

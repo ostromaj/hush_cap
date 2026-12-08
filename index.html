@@ -114,7 +114,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Fredoka,ui-rounded,sy
   <div class="hint">6 strikes (times it got TOO loud) = jump scare. Then the strikes start over.</div>
   <div style="margin-top:14px;border-top:1px solid #ffffff22;padding-top:12px">
     <div class="row" style="margin-top:0;align-items:center"><b style="flex:1">👩‍🏫 Teacher mode</b><button class="pill" id="tBtn">🔒 Unlock</button></div>
-    <div id="tLogin" style="display:none"><div class="row"><input id="tPass" type="password" inputmode="numeric" autocomplete="off" placeholder="Teacher passcode" style="flex:1;min-width:140px;padding:8px 12px;border-radius:12px;border:2px solid #ffffff30;background:#ffffff12;color:#fff;font:600 16px Fredoka,system-ui"><button class="pill" id="tGo">Go</button></div><div class="hint" id="tErr"></div></div>
+    <div id="tLogin" style="display:none"><div class="row"><input id="tPass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Teacher passphrase" style="flex:1;min-width:140px;padding:8px 12px;border-radius:12px;border:2px solid #ffffff30;background:#ffffff12;color:#fff;font:600 16px Fredoka,system-ui"><button class="pill" id="tGo">Go</button></div><div class="hint" id="tErr"></div></div>
     <div id="tArea" style="display:none">
       <label style="margin-top:8px;display:block"><input type="checkbox" id="parrot"> 🦜 <b>Parrot mode</b>: when it gets too loud, Hush Cap repeats the last thing he heard (if it's school-appropriate)</label>
       <div class="hint" id="pStat">On-device only: the speech-to-text runs on this computer. No audio or words leave it.</div>
@@ -281,13 +281,17 @@ $('#newcls').onclick=()=>{bonus=0;bonusRung=0;store.set('bonus',0);store.set('ru
 
 /* ---- Teacher mode: unlock lives only in this page's memory (never in cookies/storage), inside a closed-off script ---- */
 let teacherOK=false,tTries=0,tWait=0;
-const tq=['81fec5f602', 'b47585f1', '8b2b', '15230fb0afe', '70f89775', '6640152202b', '523', 'a41985', '7ed02cf5', 'ddb05c2', '4d6a9274e', 'e17b97c57', '7859bdb3', '0f211e4fb9', '9b9fdfc', '5974096ad24', '9dddbbc9', '4a26', 'bd4791ed6f9', 'c4905497', '5ad17af', 'a0d39d48', '61763', '7ba98d22', 'c1fa68e', '3fc5ffd6c22c', 'dc724e0d', 'a69f9d94', '52cd299528'],tz=[14, 41, 77, 113, 149, 176, 194, 212];const TK=()=>tz.map(v=>tq[(v-5)/9]).join('');
-async function tHash(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hushcap-teacher:'+t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+const TV={"s": "fIPzRNY/9VUo5oudn30CIw==", "i": "LgqbPx9YVojGpV1M", "c": "FbXhd7uhe2nOFROPd3jfioBwzcqYiXyPD1ZAXqzeb27ESQ==", "n": 400000};
+const ub=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+/* slow on purpose: each guess runs 400,000 rounds of PBKDF2, then must decrypt a sealed token */
+async function tCheck(pw){try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(TV.s),iterations:TV.n,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const out=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(TV.i)},key,ub(TV.c)));return out==='hushcap-teacher-ok'}catch(e){return false}}
 function setTeacher(on){teacherOK=on;$('#tArea').style.display=on?'block':'none';$('#tLogin').style.display='none';$('#tBtn').textContent=on?'🔓 Lock':'🔒 Unlock';
   if(!on){parrotOn=false;$('#parrot').checked=false;stopRec()}}
 $('#tBtn').onclick=()=>{if(teacherOK){setTeacher(false);return}const L=$('#tLogin');L.style.display=L.style.display==='none'?'block':'none';$('#tPass').value='';$('#tErr').textContent='';if(L.style.display==='block')$('#tPass').focus()};
-async function tTry(){if(Date.now()<tWait){$('#tErr').textContent='Too many tries. Wait a bit.';return}const h=await tHash($('#tPass').value.trim());$('#tPass').value='';
-  if(h===TK()){tTries=0;setTeacher(true)}else{tTries++;if(tTries%3===0)tWait=Date.now()+tTries*3000;$('#tErr').textContent='Wrong passcode.'}}
+async function tTry(){if(Date.now()<tWait){$('#tErr').textContent='Too many tries. Wait a bit.';return}const v=$('#tPass').value;$('#tPass').value='';if(!v.trim())return;$('#tErr').textContent='Checking…';
+  if(await tCheck(v)){tTries=0;$('#tErr').textContent='';setTeacher(true)}else{tTries++;if(tTries%3===0)tWait=Date.now()+tTries*3000;$('#tErr').textContent='Wrong passphrase.'}}
 $('#tGo').onclick=tTry;$('#tPass').onkeydown=e=>{if(e.key==='Enter')tTry()};
 
 /* ---- Parrot mode, ON-DEVICE ONLY: Chrome's local speech-to-text (processLocally). If this computer can't do it locally, Parrot stays off — it never falls back to the cloud. ---- */
